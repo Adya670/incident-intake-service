@@ -10,11 +10,12 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 2 adds the initial incident domain model and persistence repository.
+Stage 3 adds the first API endpoint for incident intake.
 
 - Spec: [docs/specs/001-service-scope.md](docs/specs/001-service-scope.md)
 - Spec: [docs/specs/002-incident-domain.md](docs/specs/002-incident-domain.md)
-- REST API behavior will be added in later stages.
+- Spec: [docs/specs/003-create-incident.md](docs/specs/003-create-incident.md)
+- Error contract and retrieval endpoints will be added in later stages.
 
 ## Requirements
 
