@@ -2,6 +2,7 @@ package com.everbridge.incidentintake.api;
 
 import com.everbridge.incidentintake.domain.IncidentStatus;
 import com.everbridge.incidentintake.domain.Severity;
+import com.everbridge.incidentintake.domain.Incident;
 import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -66,6 +68,71 @@ class IncidentControllerTests {
                     assertThat(incident.getStatus()).isEqualTo(IncidentStatus.REPORTED);
                     assertThat(incident.getTitle()).isEqualTo("Facility power outage");
                 });
+    }
+
+    @Test
+    void returnsExistingIncidentWhenExternalReferenceIdIsRetried() throws Exception {
+        CreateIncidentRequest request = new CreateIncidentRequest(
+                "Facility power outage",
+                "Backup generator failed during storm response",
+                Severity.HIGH,
+                "ops-dispatch",
+                "storm-123"
+        );
+
+        String firstResponse = mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String createdId = objectMapper.readTree(firstResponse).get("id").asText();
+
+        mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(jsonPath("$.id").value(createdId))
+                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.externalReferenceId").value("storm-123"));
+
+        assertThat(incidentRepository.findAll())
+                .singleElement()
+                .extracting(Incident::getId)
+                .asString()
+                .isEqualTo(createdId);
+    }
+
+    @Test
+    void createsDistinctIncidentsWhenExternalReferenceIdIsAbsent() throws Exception {
+        CreateIncidentRequest request = new CreateIncidentRequest(
+                "Facility power outage",
+                "Backup generator failed during storm response",
+                Severity.HIGH,
+                "ops-dispatch",
+                null
+        );
+
+        String firstResponse = mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String firstId = objectMapper.readTree(firstResponse).get("id").asText();
+
+        mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id", not(firstId)));
+
+        assertThat(incidentRepository.findAll()).hasSize(2);
     }
 
     @Test

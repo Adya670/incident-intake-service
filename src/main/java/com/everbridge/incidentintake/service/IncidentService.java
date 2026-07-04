@@ -6,6 +6,8 @@ import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 public class IncidentService {
 
@@ -16,14 +18,25 @@ public class IncidentService {
     }
 
     @Transactional
-    public Incident createIncident(CreateIncidentRequest request) {
+    public CreateIncidentResult createIncident(CreateIncidentRequest request) {
+        Optional<String> externalReferenceId = Optional.ofNullable(request.externalReferenceId())
+                .map(String::trim)
+                .filter(referenceId -> !referenceId.isEmpty());
+
+        if (externalReferenceId.isPresent()) {
+            Optional<Incident> existingIncident = incidentRepository.findByExternalReferenceId(externalReferenceId.get());
+            if (existingIncident.isPresent()) {
+                return new CreateIncidentResult(existingIncident.get(), false);
+            }
+        }
+
         Incident incident = new Incident(
                 request.title(),
                 request.description(),
                 request.severity(),
                 request.reportedBy(),
-                request.externalReferenceId()
+                externalReferenceId.orElse(null)
         );
-        return incidentRepository.save(incident);
+        return new CreateIncidentResult(incidentRepository.save(incident), true);
     }
 }

@@ -10,13 +10,16 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 4 adds a consistent machine-readable error contract for API failures.
+Stage 5 adds idempotent duplicate handling when callers provide an external reference ID.
+
+![External reference idempotency sequence diagram](docs/diagrams/external-reference-idempotency.svg)
 
 - Spec: [docs/specs/001-service-scope.md](docs/specs/001-service-scope.md)
 - Spec: [docs/specs/002-incident-domain.md](docs/specs/002-incident-domain.md)
 - Spec: [docs/specs/003-create-incident.md](docs/specs/003-create-incident.md)
 - Spec: [docs/specs/004-error-contract.md](docs/specs/004-error-contract.md)
-- Retrieval endpoints and idempotent duplicate handling will be added in later stages.
+- Spec: [docs/specs/005-external-reference-idempotency.md](docs/specs/005-external-reference-idempotency.md)
+- Retrieval endpoints and lifecycle tracking will be added in later stages.
 
 ## Requirements
 
