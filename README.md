@@ -10,7 +10,7 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 6 adds retrieval by internal ID and list filtering by severity.
+Stage 7 adds lifecycle status updates and persistent incident history.
 
 ![External reference idempotency sequence diagram](docs/diagrams/external-reference-idempotency.svg)
 
@@ -20,7 +20,8 @@ Stage 6 adds retrieval by internal ID and list filtering by severity.
 - Spec: [docs/specs/004-error-contract.md](docs/specs/004-error-contract.md)
 - Spec: [docs/specs/005-external-reference-idempotency.md](docs/specs/005-external-reference-idempotency.md)
 - Spec: [docs/specs/006-retrieve-and-filter.md](docs/specs/006-retrieve-and-filter.md)
-- Lifecycle tracking and structured application logging will be added in later stages.
+- Spec: [docs/specs/007-lifecycle-and-history.md](docs/specs/007-lifecycle-and-history.md)
+- Structured application logging will be added in a later stage.
 
 ## Requirements
 

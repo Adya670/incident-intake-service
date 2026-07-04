@@ -1,8 +1,13 @@
 package com.everbridge.incidentintake.service;
 
 import com.everbridge.incidentintake.api.CreateIncidentRequest;
+import com.everbridge.incidentintake.api.UpdateIncidentStatusRequest;
 import com.everbridge.incidentintake.domain.Incident;
+import com.everbridge.incidentintake.domain.IncidentEvent;
+import com.everbridge.incidentintake.domain.IncidentEventType;
+import com.everbridge.incidentintake.domain.IncidentStatus;
 import com.everbridge.incidentintake.domain.Severity;
+import com.everbridge.incidentintake.repository.IncidentEventRepository;
 import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +20,11 @@ import java.util.UUID;
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final IncidentEventRepository incidentEventRepository;
 
-    public IncidentService(IncidentRepository incidentRepository) {
+    public IncidentService(IncidentRepository incidentRepository, IncidentEventRepository incidentEventRepository) {
         this.incidentRepository = incidentRepository;
+        this.incidentEventRepository = incidentEventRepository;
     }
 
     @Transactional
@@ -40,7 +47,16 @@ public class IncidentService {
                 request.reportedBy(),
                 externalReferenceId.orElse(null)
         );
-        return new CreateIncidentResult(incidentRepository.save(incident), true);
+        Incident savedIncident = incidentRepository.save(incident);
+        incidentEventRepository.save(new IncidentEvent(
+                savedIncident,
+                IncidentEventType.CREATED,
+                null,
+                savedIncident.getStatus(),
+                savedIncident.getReportedBy(),
+                "Incident reported"
+        ));
+        return new CreateIncidentResult(savedIncident, true);
     }
 
     @Transactional(readOnly = true)
@@ -55,5 +71,33 @@ public class IncidentService {
             return incidentRepository.findAllByOrderByCreatedAtAsc();
         }
         return incidentRepository.findBySeverityOrderByCreatedAtAsc(severity);
+    }
+
+    @Transactional
+    public Incident updateIncidentStatus(UUID incidentId, UpdateIncidentStatusRequest request) {
+        Incident incident = getIncident(incidentId);
+        IncidentStatus previousStatus = incident.getStatus();
+
+        incident.updateStatus(request.status());
+        Incident savedIncident = incidentRepository.save(incident);
+
+        incidentEventRepository.save(new IncidentEvent(
+                savedIncident,
+                IncidentEventType.STATUS_CHANGED,
+                previousStatus,
+                savedIncident.getStatus(),
+                request.actor(),
+                request.message()
+        ));
+
+        return savedIncident;
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidentEvent> getIncidentEvents(UUID incidentId) {
+        if (!incidentRepository.existsById(incidentId)) {
+            throw new IncidentNotFoundException(incidentId);
+        }
+        return incidentEventRepository.findByIncidentIdOrderByCreatedAtAsc(incidentId);
     }
 }

@@ -2,8 +2,10 @@ package com.everbridge.incidentintake.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.everbridge.incidentintake.domain.Incident;
+import com.everbridge.incidentintake.domain.IncidentEventType;
 import com.everbridge.incidentintake.domain.IncidentStatus;
 import com.everbridge.incidentintake.domain.Severity;
+import com.everbridge.incidentintake.repository.IncidentEventRepository;
 import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,8 +40,12 @@ class IncidentControllerTests {
     @Autowired
     private IncidentRepository incidentRepository;
 
+    @Autowired
+    private IncidentEventRepository incidentEventRepository;
+
     @BeforeEach
     void clearRepository() {
+        incidentEventRepository.deleteAll();
         incidentRepository.deleteAll();
     }
 
@@ -300,5 +307,100 @@ class IncidentControllerTests {
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].title").value("Facility power outage"))
                 .andExpect(jsonPath("$[1].title").value("Regional network outage"));
+    }
+
+    @Test
+    void updatesIncidentStatusAndReturnsUpdatedIncident() throws Exception {
+        Incident incident = incidentRepository.save(new Incident(
+                "Facility power outage",
+                "Backup generator failed during storm response",
+                Severity.HIGH,
+                "ops-dispatch",
+                "storm-123"
+        ));
+
+        UpdateIncidentStatusRequest request = new UpdateIncidentStatusRequest(
+                IncidentStatus.IN_PROGRESS,
+                "dispatcher-1",
+                "Assigned to response team"
+        );
+
+        mockMvc.perform(patch("/incidents/{id}/status", incident.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(incident.getId().toString()))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+
+        assertThat(incidentRepository.findById(incident.getId()))
+                .get()
+                .extracting(Incident::getStatus)
+                .isEqualTo(IncidentStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void returnsHistoryIncludingCreatedAndStatusChangedEvents() throws Exception {
+        String createResponse = mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CreateIncidentRequest(
+                                "Facility power outage",
+                                "Backup generator failed during storm response",
+                                Severity.HIGH,
+                                "ops-dispatch",
+                                "storm-123"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String incidentId = objectMapper.readTree(createResponse).get("id").asText();
+
+        mockMvc.perform(patch("/incidents/{id}/status", incidentId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateIncidentStatusRequest(
+                                IncidentStatus.IN_PROGRESS,
+                                "dispatcher-1",
+                                "Assigned to response team"
+                        ))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/incidents/{id}/events", incidentId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].eventType").value(IncidentEventType.CREATED.name()))
+                .andExpect(jsonPath("$[0].actor").value("ops-dispatch"))
+                .andExpect(jsonPath("$[0].toStatus").value("REPORTED"))
+                .andExpect(jsonPath("$[1].eventType").value(IncidentEventType.STATUS_CHANGED.name()))
+                .andExpect(jsonPath("$[1].actor").value("dispatcher-1"))
+                .andExpect(jsonPath("$[1].fromStatus").value("REPORTED"))
+                .andExpect(jsonPath("$[1].toStatus").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[1].message").value("Assigned to response team"));
+    }
+
+    @Test
+    void returnsNotFoundWhenUpdatingUnknownIncidentStatus() throws Exception {
+        UUID incidentId = UUID.randomUUID();
+
+        mockMvc.perform(patch("/incidents/{id}/status", incidentId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateIncidentStatusRequest(
+                                IncidentStatus.IN_PROGRESS,
+                                "dispatcher-1",
+                                "Assigned to response team"
+                        ))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.path").value("/incidents/" + incidentId + "/status"));
+    }
+
+    @Test
+    void returnsNotFoundWhenRetrievingHistoryForUnknownIncident() throws Exception {
+        UUID incidentId = UUID.randomUUID();
+
+        mockMvc.perform(get("/incidents/{id}/events", incidentId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.path").value("/incidents/" + incidentId + "/events"));
     }
 }

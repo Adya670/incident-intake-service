@@ -107,4 +107,8 @@ public class Incident {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    public void updateStatus(IncidentStatus status) {
+        this.status = Objects.requireNonNull(status, "status is required");
+    }
 }
