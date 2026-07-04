@@ -9,6 +9,8 @@ import com.everbridge.incidentintake.domain.IncidentStatus;
 import com.everbridge.incidentintake.domain.Severity;
 import com.everbridge.incidentintake.repository.IncidentEventRepository;
 import com.everbridge.incidentintake.repository.IncidentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,8 @@ import java.util.UUID;
 
 @Service
 public class IncidentService {
+
+    private static final Logger log = LoggerFactory.getLogger(IncidentService.class);
 
     private final IncidentRepository incidentRepository;
     private final IncidentEventRepository incidentEventRepository;
@@ -36,6 +40,12 @@ public class IncidentService {
         if (externalReferenceId.isPresent()) {
             Optional<Incident> existingIncident = incidentRepository.findByExternalReferenceId(externalReferenceId.get());
             if (existingIncident.isPresent()) {
+                log.info(
+                        "event=incident_duplicate_external_reference incidentId={} externalReferenceId={} status={}",
+                        existingIncident.get().getId(),
+                        externalReferenceId.get(),
+                        existingIncident.get().getStatus()
+                );
                 return new CreateIncidentResult(existingIncident.get(), false);
             }
         }
@@ -56,21 +66,44 @@ public class IncidentService {
                 savedIncident.getReportedBy(),
                 "Incident reported"
         ));
+        log.info(
+                "event=incident_created incidentId={} severity={} status={} reportedBy={} externalReferenceId={}",
+                savedIncident.getId(),
+                savedIncident.getSeverity(),
+                savedIncident.getStatus(),
+                savedIncident.getReportedBy(),
+                savedIncident.getExternalReferenceId()
+        );
         return new CreateIncidentResult(savedIncident, true);
     }
 
     @Transactional(readOnly = true)
     public Incident getIncident(UUID incidentId) {
-        return incidentRepository.findById(incidentId)
+        Incident incident = incidentRepository.findById(incidentId)
                 .orElseThrow(() -> new IncidentNotFoundException(incidentId));
+        log.info(
+                "event=incident_retrieved incidentId={} severity={} status={}",
+                incident.getId(),
+                incident.getSeverity(),
+                incident.getStatus()
+        );
+        return incident;
     }
 
     @Transactional(readOnly = true)
     public List<Incident> listIncidents(Severity severity) {
+        List<Incident> incidents;
         if (severity == null) {
-            return incidentRepository.findAllByOrderByCreatedAtAsc();
+            incidents = incidentRepository.findAllByOrderByCreatedAtAsc();
+        } else {
+            incidents = incidentRepository.findBySeverityOrderByCreatedAtAsc(severity);
         }
-        return incidentRepository.findBySeverityOrderByCreatedAtAsc(severity);
+        log.info(
+                "event=incident_listed severityFilter={} resultCount={}",
+                severity,
+                incidents.size()
+        );
+        return incidents;
     }
 
     @Transactional
@@ -89,6 +122,13 @@ public class IncidentService {
                 request.actor(),
                 request.message()
         ));
+        log.info(
+                "event=incident_status_changed incidentId={} fromStatus={} toStatus={} actor={}",
+                savedIncident.getId(),
+                previousStatus,
+                savedIncident.getStatus(),
+                request.actor()
+        );
 
         return savedIncident;
     }
@@ -98,6 +138,12 @@ public class IncidentService {
         if (!incidentRepository.existsById(incidentId)) {
             throw new IncidentNotFoundException(incidentId);
         }
-        return incidentEventRepository.findByIncidentIdOrderByCreatedAtAsc(incidentId);
+        List<IncidentEvent> events = incidentEventRepository.findByIncidentIdOrderByCreatedAtAsc(incidentId);
+        log.info(
+                "event=incident_history_retrieved incidentId={} eventCount={}",
+                incidentId,
+                events.size()
+        );
+        return events;
     }
 }

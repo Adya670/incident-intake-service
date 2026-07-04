@@ -10,7 +10,7 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 7 adds lifecycle status updates and persistent incident history.
+Stage 8 adds structured application logging and final submission documentation.
 
 ![External reference idempotency sequence diagram](docs/diagrams/external-reference-idempotency.svg)
 
@@ -21,7 +21,28 @@ Stage 7 adds lifecycle status updates and persistent incident history.
 - Spec: [docs/specs/005-external-reference-idempotency.md](docs/specs/005-external-reference-idempotency.md)
 - Spec: [docs/specs/006-retrieve-and-filter.md](docs/specs/006-retrieve-and-filter.md)
 - Spec: [docs/specs/007-lifecycle-and-history.md](docs/specs/007-lifecycle-and-history.md)
-- Structured application logging will be added in a later stage.
+- Spec: [docs/specs/008-logging-and-documentation.md](docs/specs/008-logging-and-documentation.md)
+
+## API Summary
+
+- `POST /incidents`
+  Creates a new incident. If `externalReferenceId` is supplied and already exists, returns the existing incident with `200 OK`.
+- `GET /incidents/{id}`
+  Retrieves one incident by internal UUID.
+- `GET /incidents`
+  Lists incidents. Supports optional `severity` filtering.
+- `PATCH /incidents/{id}/status`
+  Updates incident status and appends a history event.
+- `GET /incidents/{id}/events`
+  Returns the incident history timeline.
+
+## Key Decisions
+
+- Internal incident IDs are UUIDs.
+- `externalReferenceId` acts as an idempotency key when provided.
+- Errors use a consistent machine-readable JSON contract.
+- History is stored as append-only incident events with `CREATED` and `STATUS_CHANGED` event types.
+- Application logs use structured key-value messages for downstream parsing.
 
 ## Requirements
 
@@ -39,3 +60,9 @@ Stage 7 adds lifecycle status updates and persistent incident history.
 ```bash
 ./mvnw test
 ```
+
+## Notes For Review
+
+- The commit history is intentionally stage-based so each design decision is reviewable.
+- The project uses H2 for local execution and tests.
+- AI usage details are documented in [AI_USAGE.md](AI_USAGE.md).

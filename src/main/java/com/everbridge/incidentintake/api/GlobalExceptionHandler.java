@@ -2,6 +2,8 @@ package com.everbridge.incidentintake.api;
 
 import com.everbridge.incidentintake.service.IncidentNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -18,6 +20,8 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidationException(
             MethodArgumentNotValidException exception,
@@ -29,6 +33,11 @@ public class GlobalExceptionHandler {
                 .sorted(Comparator.comparing(FieldError::getField))
                 .map(fieldError -> new ApiErrorDetail(fieldError.getField(), fieldError.getDefaultMessage()))
                 .toList();
+        log.warn(
+                "event=request_validation_failed path={} errorCount={}",
+                request.getRequestURI(),
+                details.size()
+        );
 
         return buildError(
                 HttpStatus.BAD_REQUEST,
@@ -44,6 +53,7 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException exception,
             HttpServletRequest request
     ) {
+        log.warn("event=request_malformed path={}", request.getRequestURI());
         return buildError(
                 HttpStatus.BAD_REQUEST,
                 "MALFORMED_REQUEST",
@@ -58,6 +68,11 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException exception,
             HttpServletRequest request
     ) {
+        log.warn(
+                "event=request_parameter_invalid path={} parameter={}",
+                request.getRequestURI(),
+                exception.getName()
+        );
         return buildError(
                 HttpStatus.BAD_REQUEST,
                 "MALFORMED_REQUEST",
@@ -72,6 +87,7 @@ public class GlobalExceptionHandler {
             IncidentNotFoundException exception,
             HttpServletRequest request
     ) {
+        log.warn("event=incident_not_found path={}", request.getRequestURI());
         return buildError(
                 HttpStatus.NOT_FOUND,
                 "NOT_FOUND",
@@ -86,6 +102,7 @@ public class GlobalExceptionHandler {
             Exception exception,
             HttpServletRequest request
     ) {
+        log.error("event=unexpected_error path={}", request.getRequestURI(), exception);
         return buildError(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
