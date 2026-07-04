@@ -6,10 +6,11 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 1 establishes the service scope and Spring Boot project foundation.
+Stage 2 adds the initial incident domain model and persistence repository.
 
 - Spec: [docs/specs/001-service-scope.md](docs/specs/001-service-scope.md)
-- Domain behavior will be added in later stages.
+- Spec: [docs/specs/002-incident-domain.md](docs/specs/002-incident-domain.md)
+- REST API behavior will be added in later stages.
 
 ## Requirements
 
