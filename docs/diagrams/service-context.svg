@@ -1,0 +1,46 @@
+<svg width="920" height="300" viewBox="0 0 920 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Incident Intake Service Context</title>
+  <desc id="desc">Incident reporters and external systems send HTTP JSON requests to the Incident Intake Service, which persists data in H2 and emits structured logs.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M2 2L10 6L2 10Z" fill="#344054"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#101828" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="920" height="300" rx="18" fill="#F8FAFC"/>
+  <text x="40" y="44" fill="#101828" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">Service Context</text>
+  <text x="40" y="72" fill="#667085" font-family="Arial, Helvetica, sans-serif" font-size="14">Stage 1 scope for the incident intake backend</text>
+
+  <rect x="40" y="112" width="220" height="92" rx="10" fill="#FFFFFF" stroke="#D0D5DD" filter="url(#shadow)"/>
+  <text x="150" y="148" text-anchor="middle" fill="#101828" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700">Incident Reporter</text>
+  <text x="150" y="171" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="13">or External System</text>
+
+  <rect x="350" y="104" width="230" height="108" rx="10" fill="#E0F2FE" stroke="#38BDF8" filter="url(#shadow)"/>
+  <text x="465" y="145" text-anchor="middle" fill="#0F172A" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700">Incident Intake</text>
+  <text x="465" y="169" text-anchor="middle" fill="#0F172A" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700">Service</text>
+  <text x="465" y="193" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="13">Spring Boot REST API</text>
+
+  <rect x="690" y="92" width="190" height="76" rx="10" fill="#FFFFFF" stroke="#D0D5DD" filter="url(#shadow)"/>
+  <ellipse cx="785" cy="112" rx="58" ry="12" fill="#F2F4F7" stroke="#98A2B3"/>
+  <path d="M727 112V140C727 146.6 753 152 785 152C817 152 843 146.6 843 140V112" fill="#F2F4F7"/>
+  <path d="M727 112V140C727 146.6 753 152 785 152C817 152 843 146.6 843 140V112" stroke="#98A2B3"/>
+  <text x="785" y="137" text-anchor="middle" fill="#101828" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">H2 Database</text>
+
+  <rect x="690" y="200" width="190" height="58" rx="10" fill="#FFFFFF" stroke="#D0D5DD" filter="url(#shadow)"/>
+  <text x="785" y="224" text-anchor="middle" fill="#101828" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">Structured Logs</text>
+  <text x="785" y="244" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="12">parsed downstream</text>
+
+  <line x1="260" y1="158" x2="340" y2="158" stroke="#344054" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <rect x="279" y="132" width="45" height="20" rx="10" fill="#F8FAFC"/>
+  <text x="301.5" y="147" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="12">HTTP</text>
+  <text x="301.5" y="176" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="12">JSON</text>
+
+  <path d="M580 142C620 132 644 128 680 128" stroke="#344054" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="630" y="116" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="12">persist</text>
+
+  <path d="M580 181C626 205 646 220 680 228" stroke="#344054" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="632" y="215" text-anchor="middle" fill="#475467" font-family="Arial, Helvetica, sans-serif" font-size="12">emit</text>
+</svg>

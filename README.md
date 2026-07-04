@@ -4,6 +4,10 @@ Spring Boot backend work sample for an incident intake layer. The service will a
 
 This repository is being built in small spec-driven stages. Each stage includes the relevant spec and implementation in the same commit so the design history remains reviewable.
 
+## Service Context
+
+![Incident Intake Service context diagram](docs/diagrams/service-context.svg)
+
 ## Current Stage
 
 Stage 2 adds the initial incident domain model and persistence repository.

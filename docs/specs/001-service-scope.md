@@ -25,12 +25,7 @@ Create the foundation for a Spring Boot incident intake service used by callers 
 
 ## Service Context
 
-```mermaid
-flowchart LR
-    Caller[Incident Reporter or External System] -->|HTTP JSON| API[Incident Intake Service]
-    API --> DB[(H2 Database)]
-    API --> Logs[Structured Logs]
-```
+![Incident Intake Service context diagram](../diagrams/service-context.svg)
 
 ## Technical Decisions
 
