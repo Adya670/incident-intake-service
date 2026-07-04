@@ -10,7 +10,7 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 5 adds idempotent duplicate handling when callers provide an external reference ID.
+Stage 6 adds retrieval by internal ID and list filtering by severity.
 
 ![External reference idempotency sequence diagram](docs/diagrams/external-reference-idempotency.svg)
 
@@ -19,7 +19,8 @@ Stage 5 adds idempotent duplicate handling when callers provide an external refe
 - Spec: [docs/specs/003-create-incident.md](docs/specs/003-create-incident.md)
 - Spec: [docs/specs/004-error-contract.md](docs/specs/004-error-contract.md)
 - Spec: [docs/specs/005-external-reference-idempotency.md](docs/specs/005-external-reference-idempotency.md)
-- Retrieval endpoints and lifecycle tracking will be added in later stages.
+- Spec: [docs/specs/006-retrieve-and-filter.md](docs/specs/006-retrieve-and-filter.md)
+- Lifecycle tracking and structured application logging will be added in later stages.
 
 ## Requirements
 

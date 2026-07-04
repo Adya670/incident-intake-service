@@ -2,11 +2,14 @@ package com.everbridge.incidentintake.service;
 
 import com.everbridge.incidentintake.api.CreateIncidentRequest;
 import com.everbridge.incidentintake.domain.Incident;
+import com.everbridge.incidentintake.domain.Severity;
 import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class IncidentService {
@@ -38,5 +41,19 @@ public class IncidentService {
                 externalReferenceId.orElse(null)
         );
         return new CreateIncidentResult(incidentRepository.save(incident), true);
+    }
+
+    @Transactional(readOnly = true)
+    public Incident getIncident(UUID incidentId) {
+        return incidentRepository.findById(incidentId)
+                .orElseThrow(() -> new IncidentNotFoundException(incidentId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Incident> listIncidents(Severity severity) {
+        if (severity == null) {
+            return incidentRepository.findAllByOrderByCreatedAtAsc();
+        }
+        return incidentRepository.findBySeverityOrderByCreatedAtAsc(severity);
     }
 }

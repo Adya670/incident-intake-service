@@ -16,4 +16,8 @@ public interface IncidentRepository extends JpaRepository<Incident, UUID> {
     List<Incident> findBySeverity(Severity severity);
 
     List<Incident> findByStatus(IncidentStatus status);
+
+    List<Incident> findAllByOrderByCreatedAtAsc();
+
+    List<Incident> findBySeverityOrderByCreatedAtAsc(Severity severity);
 }

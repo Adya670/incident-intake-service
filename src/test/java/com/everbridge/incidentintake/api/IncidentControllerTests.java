@@ -1,11 +1,11 @@
 package com.everbridge.incidentintake.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.everbridge.incidentintake.domain.Incident;
 import com.everbridge.incidentintake.domain.IncidentStatus;
 import com.everbridge.incidentintake.domain.Severity;
-import com.everbridge.incidentintake.domain.Incident;
 import com.everbridge.incidentintake.repository.IncidentRepository;
 import org.junit.jupiter.api.BeforeEach;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -13,8 +13,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -209,5 +213,92 @@ class IncidentControllerTests {
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         assertThat(incidentRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void retrievesIncidentById() throws Exception {
+        Incident incident = incidentRepository.save(new Incident(
+                "Security alarm",
+                "Badge access triggered after hours",
+                Severity.MEDIUM,
+                "security-console",
+                "alarm-4242"
+        ));
+
+        mockMvc.perform(get("/incidents/{id}", incident.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(incident.getId().toString()))
+                .andExpect(jsonPath("$.title").value("Security alarm"))
+                .andExpect(jsonPath("$.severity").value("MEDIUM"))
+                .andExpect(jsonPath("$.status").value("REPORTED"));
+    }
+
+    @Test
+    void returnsNotFoundForUnknownIncidentId() throws Exception {
+        UUID incidentId = UUID.randomUUID();
+
+        mockMvc.perform(get("/incidents/{id}", incidentId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Incident not found"))
+                .andExpect(jsonPath("$.path").value("/incidents/" + incidentId))
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    @Test
+    void listsAllIncidentsWhenNoSeverityFilterIsProvided() throws Exception {
+        incidentRepository.save(new Incident(
+                "Security alarm",
+                null,
+                Severity.MEDIUM,
+                "security-console",
+                "alarm-4242"
+        ));
+        incidentRepository.save(new Incident(
+                "Facility power outage",
+                null,
+                Severity.HIGH,
+                "ops-dispatch",
+                "storm-123"
+        ));
+
+        mockMvc.perform(get("/incidents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].title").value("Security alarm"))
+                .andExpect(jsonPath("$[1].title").value("Facility power outage"));
+    }
+
+    @Test
+    void filtersIncidentsBySeverity() throws Exception {
+        incidentRepository.save(new Incident(
+                "Security alarm",
+                null,
+                Severity.MEDIUM,
+                "security-console",
+                "alarm-4242"
+        ));
+        incidentRepository.save(new Incident(
+                "Facility power outage",
+                null,
+                Severity.HIGH,
+                "ops-dispatch",
+                "storm-123"
+        ));
+        incidentRepository.save(new Incident(
+                "Regional network outage",
+                null,
+                Severity.HIGH,
+                "noc-operator",
+                "network-9090"
+        ));
+
+        mockMvc.perform(get("/incidents").param("severity", "HIGH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].title").value("Facility power outage"))
+                .andExpect(jsonPath("$[1].title").value("Regional network outage"));
     }
 }
