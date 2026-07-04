@@ -10,12 +10,13 @@ This repository is being built in small spec-driven stages. Each stage includes 
 
 ## Current Stage
 
-Stage 3 adds the first API endpoint for incident intake.
+Stage 4 adds a consistent machine-readable error contract for API failures.
 
 - Spec: [docs/specs/001-service-scope.md](docs/specs/001-service-scope.md)
 - Spec: [docs/specs/002-incident-domain.md](docs/specs/002-incident-domain.md)
 - Spec: [docs/specs/003-create-incident.md](docs/specs/003-create-incident.md)
-- Error contract and retrieval endpoints will be added in later stages.
+- Spec: [docs/specs/004-error-contract.md](docs/specs/004-error-contract.md)
+- Retrieval endpoints and idempotent duplicate handling will be added in later stages.
 
 ## Requirements
 

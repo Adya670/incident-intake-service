@@ -79,7 +79,67 @@ class IncidentControllerTests {
         mockMvc.perform(post("/incidents")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("Request validation failed"))
+                .andExpect(jsonPath("$.path").value("/incidents"))
+                .andExpect(jsonPath("$.details.length()").value(3))
+                .andExpect(jsonPath("$.details[0].field").value("reportedBy"))
+                .andExpect(jsonPath("$.details[0].message").value("must not be blank"))
+                .andExpect(jsonPath("$.details[1].field").value("severity"))
+                .andExpect(jsonPath("$.details[1].message").value("must not be null"))
+                .andExpect(jsonPath("$.details[2].field").value("title"))
+                .andExpect(jsonPath("$.details[2].message").value("must not be blank"));
+
+        assertThat(incidentRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void rejectsRequestWithInvalidSeverityValue() throws Exception {
+        String request = """
+                {
+                  "title": "Facility power outage",
+                  "severity": "URGENT",
+                  "reportedBy": "ops-dispatch"
+                }
+                """;
+
+        mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Request body is malformed or contains invalid values"))
+                .andExpect(jsonPath("$.path").value("/incidents"))
+                .andExpect(jsonPath("$.details").doesNotExist());
+
+        assertThat(incidentRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void rejectsMalformedJsonRequest() throws Exception {
+        String request = """
+                {
+                  "title": "Facility power outage",
+                  "severity": "HIGH",
+                  "reportedBy":
+                }
+                """;
+
+        mockMvc.perform(post("/incidents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").isNotEmpty())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Request body is malformed or contains invalid values"))
+                .andExpect(jsonPath("$.path").value("/incidents"))
+                .andExpect(jsonPath("$.details").doesNotExist());
 
         assertThat(incidentRepository.findAll()).isEmpty();
     }
