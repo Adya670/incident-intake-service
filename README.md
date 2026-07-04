@@ -61,6 +61,126 @@ Stage 8 adds structured application logging and final submission documentation.
 ./mvnw test
 ```
 
+## Curl Examples
+
+Create a new incident:
+
+```bash
+curl -i -X POST http://localhost:8080/incidents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Facility power outage",
+    "description": "Backup generator failed during storm response",
+    "severity": "HIGH",
+    "reportedBy": "ops-dispatch",
+    "externalReferenceId": "storm-123"
+  }'
+```
+
+Retry the same incident with the same `externalReferenceId`:
+The first call returns `201 Created`. The second returns `200 OK` with the existing incident.
+
+```bash
+curl -i -X POST http://localhost:8080/incidents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Facility power outage",
+    "description": "Backup generator failed during storm response",
+    "severity": "HIGH",
+    "reportedBy": "ops-dispatch",
+    "externalReferenceId": "storm-123"
+  }'
+```
+
+Create incidents without idempotency:
+Each call creates a new incident because `externalReferenceId` is omitted.
+
+```bash
+curl -i -X POST http://localhost:8080/incidents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Badge access alert",
+    "severity": "MEDIUM",
+    "reportedBy": "security-console"
+  }'
+```
+
+Fetch one incident by internal ID:
+
+```bash
+curl -i http://localhost:8080/incidents/<incident-id>
+```
+
+List all incidents:
+
+```bash
+curl -i http://localhost:8080/incidents
+```
+
+Filter incidents by severity:
+
+```bash
+curl -i "http://localhost:8080/incidents?severity=HIGH"
+```
+
+Update incident status:
+
+```bash
+curl -i -X PATCH http://localhost:8080/incidents/<incident-id>/status \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "IN_PROGRESS",
+    "actor": "dispatcher-1",
+    "message": "Assigned to response team"
+  }'
+```
+
+Get incident history:
+
+```bash
+curl -i http://localhost:8080/incidents/<incident-id>/events
+```
+
+Validation failure example:
+
+```bash
+curl -i -X POST http://localhost:8080/incidents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "description": "Missing required fields"
+  }'
+```
+
+Invalid severity example:
+
+```bash
+curl -i -X POST http://localhost:8080/incidents \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Network outage",
+    "severity": "URGENT",
+    "reportedBy": "noc-operator"
+  }'
+```
+
+Unknown incident ID example:
+
+```bash
+curl -i http://localhost:8080/incidents/11111111-1111-1111-1111-111111111111
+```
+
+Invalid query parameter example:
+
+```bash
+curl -i "http://localhost:8080/incidents?severity=URGENT"
+```
+
+Invalid UUID path example:
+
+```bash
+curl -i http://localhost:8080/incidents/not-a-uuid
+```
+
 ## Notes For Review
 
 - The commit history is intentionally stage-based so each design decision is reviewable.
