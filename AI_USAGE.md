@@ -29,6 +29,16 @@ Example prompt themes used during implementation:
 - "Suggest tests for a Spring Boot POST endpoint with validation and idempotent retry behavior."
 - "Review whether the current API shape satisfies the assignment’s caller experience requirements."
 
+## Example Prompts
+
+- "Break this assignment into spec-driven backend stages with one commit per stage."
+- "Design the incident domain model for a Spring Boot intake service, including required fields, status, severity, timestamps, and external reference handling."
+- "What is the best duplicate-handling behavior when POST /incidents receives the same externalReferenceId twice? Compare 200 OK with existing resource vs 409 Conflict."
+- "Suggest a machine-readable error response format for a Spring Boot REST API handling validation, malformed JSON, and not-found cases."
+- "Suggest integration tests for Spring Boot endpoints covering incident creation, validation failures, idempotent retries, retrieval, filtering, and lifecycle history."
+- "Design a minimal incident history model that answers: what happened to this incident, and when?"
+- "Suggest structured application log events and fields for an incident intake backend that may need production debugging at 2am."
+
 ## What Was Changed Or Rejected From AI Output
 
 - Rejected returning `409 Conflict` for duplicate `externalReferenceId`; replaced it with idempotent `200 OK` returning the existing incident.
